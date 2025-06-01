@@ -65,8 +65,40 @@ def display_dataframe_shapes(data_paths: dict):
             print("Number of features in 'train_features' and 'test_features' match. ✅")
         else:
             print(f"Number of features in 'train_features' ({train_cols}) and 'test_features' ({test_cols}) DO NOT match! ❌")
-            print("This is a CRITICAL issue for model training and prediction. Please investigate!")
+            print("This is a CRITICAL issue for model training and prediction.")
     else:
         print("Skipping feature count consistency check: 'train_features' or 'test_features' not found in loaded data.")
 
     print("-" * 48)
+
+
+# utils.py
+
+# utils.py
+
+def compare_dataframe_columns(df1, df2):
+    """
+    Compare the columns of two pandas DataFrames.
+
+    Parameters:
+        df1 (pd.DataFrame): The first dataframe (e.g., train)
+        df2 (pd.DataFrame): The second dataframe (e.g., test)
+
+    Returns:
+        common_columns (list): Columns that are present in both dataframes, in the order of df1
+        different_columns (list): Columns that are in one dataframe but not the other, with df1's order first
+    """
+    # Common columns (preserve order of df1)
+    common_columns = [col for col in df1.columns if col in df2.columns]
+
+    # Columns only in df1
+    only_in_df1 = [col for col in df1.columns if col not in df2.columns]
+
+    # Columns only in df2 (preserve df2 order)
+    only_in_df2 = [col for col in df2.columns if col not in df1.columns]
+
+    # Combine for total difference
+    different_columns = only_in_df1 + only_in_df2
+
+    return common_columns, different_columns
+

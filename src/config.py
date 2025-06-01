@@ -18,3 +18,7 @@ LEAKAGE_SURE = [
     'total_rec_prncp', 'total_rec_int', 'total_rec_late_fee', 'recoveries', 'collection_recovery_fee',
     'last_pymnt_d', 'last_pymnt_amnt', 'next_pymnt_d', 'last_credit_pull_d'
 ]
+
+LEAKAGE_POTENTIAL = [
+    'collections_12_mths_ex_med', 'acc_now_delinq', 'delinqAmnt'
+]
