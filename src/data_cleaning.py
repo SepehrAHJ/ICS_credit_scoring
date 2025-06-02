@@ -1,7 +1,7 @@
 import pandas as pd
 
 
-def drop_constant_and_high_nan_columns(df, nan_threshold=0.9):
+def get_constant_and_high_nan_columns(df, nan_threshold=0.9):
     """
     Remove columns that are constant or have too many missing values.
 
@@ -17,4 +17,4 @@ def drop_constant_and_high_nan_columns(df, nan_threshold=0.9):
 
     cols_to_drop = list(set(constant_cols + high_nan_cols))
 
-    df.drop(columns=cols_to_drop, inplace=True)
+    return cols_to_drop
