@@ -17,7 +17,6 @@ USELESS_FEATURES = [
     'zip_code',
     'title',
     'desc',
-    'grade'
 ]
 
 LEAKAGE_SURE = [
