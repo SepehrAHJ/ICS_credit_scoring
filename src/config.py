@@ -19,6 +19,7 @@ USELESS_FEATURES = [
     'desc',
 ]
 
+
 LEAKAGE_SURE = [
     'loan_status',
     'out_prncp',
@@ -33,11 +34,15 @@ LEAKAGE_SURE = [
     'last_pymnt_d',
     'last_pymnt_amnt',
     'next_pymnt_d',
-    'last_credit_pull_d'
+    'last_credit_pull_d',
+    'mths_since_issue_d'
 ]
+
 
 LEAKAGE_POTENTIAL = [
     'collections_12_mths_ex_med',
     'acc_now_delinq',
     'delinq_amnt'
 ]
+
+
