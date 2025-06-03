@@ -14,7 +14,10 @@ USELESS_FEATURES = [
     'id',
     'member_id',
     'url',
-    'zip_code'
+    'zip_code',
+    'title',
+    'desc',
+    'grade'
 ]
 
 LEAKAGE_SURE = [
