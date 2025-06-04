@@ -3,6 +3,8 @@ import logging
 import re
 from typing import Dict, List, Optional
 
+from src.config import FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING
+
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +53,6 @@ def get_constant_and_high_nan_columns(df, nan_threshold=0.9):
 
 
 
-import pandas as pd
-import logging
-
-logger = logging.getLogger(__name__)
-
-import pandas as pd
-
 def drop_redundant_features(df: pd.DataFrame,
                             redundant_features_map: dict,
                             df_name: str = "DataFrame") -> pd.DataFrame:
@@ -92,5 +87,89 @@ def drop_redundant_features(df: pd.DataFrame,
         print(f"[{df_name}] Note: The following expected redundant columns were not found in the DataFrame: {missing_columns}")
 
     return df_cleaned
+
+
+def count_missing_all_columns(df):
+    """
+    Count missing values in each column of the DataFrame and print both
+    the count and percentage of missing values.
+
+    Missing values include:
+    - NaN values (for all types)
+    - Common suspicious 'missing' strings (after converting all values to string),
+      such as 'n/a', 'na', 'none', 'null', 'unknown', empty string, or whitespace.
+
+    Parameters:
+        df (pd.DataFrame): The input DataFrame to analyze.
+
+    Returns:
+        None: Prints column name, number of missing values, and percentage missing.
+    """
+    suspect_values = ['n/a', 'na', 'none', 'null', 'unknown', '', ' ']
+    missing_summary = {}
+
+    total_rows = len(df)
+
+    for col in df.columns:
+        # Count true NaNs
+        num_nan = df[col].isna().sum()
+
+        # Count suspicious textual missing values
+        num_suspects = df[col].astype(str).str.strip().str.lower().isin(suspect_values).sum()
+
+        total_missing = num_nan + num_suspects
+        if total_missing > 0:
+            missing_pct = (total_missing / total_rows) * 100
+            missing_summary[col] = (total_missing, missing_pct)
+
+    # Sort by count descending
+    sorted_summary = dict(sorted(missing_summary.items(), key=lambda x: x[1][0], reverse=True))
+
+    # Print results
+    print(f"{'Column':<40} {'Missing':>10} {'Percent':>10}")
+    print("-" * 65)
+    for col, (count, pct) in sorted_summary.items():
+        print(f"{col:<40} {count:>10} {pct:>9.2f}%")
+
+
+
+def handle_high_missing_values(df: pd.DataFrame,
+                               features_with_missing: FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING,
+                               df_name: str = "DataFrame"
+                               ) -> pd.DataFrame:
+    """
+    Handel features with high, meaningful missing values that should be retained:
+    - Create binary flags to indicate presence of non-missing values
+    - Bin and encode values into ordinal categories based on time recency
+    - Remove original feature columns to avoid redundancy
+    """
+    df = df.copy()  # Copy to avoid modifying original dataframe
+
+
+    def _categorize_and_encode(value, config):
+        """Bin and encode values for features with high missing"""
+        if pd.isna(value):
+            return config['encoding'][config['no_record_label']]
+        for i, bin_edge in enumerate(config['bins'][1:]):
+            if value <= bin_edge:
+                return config['encoding'][config['labels'][i]]
+        return config['encoding'][config['labels'][-1]]
+
+    binning_config = features_with_missing['binning']
+    for feature in features_with_missing['features']:
+        if feature not in df.columns:
+            raise ValueError(f"Feature '{feature}' not found in dataframe")
+        # Add binary flag
+        df[f'has_{feature}'] = df[feature].notna().astype(int)
+        # Bin and encode
+        df[f'{feature}_binned'] = df[feature].apply(lambda x: _categorize_and_encode(x, binning_config))
+        # Drop original column
+        df = df.drop(feature, axis=1)
+
+    print(f"[{df_name}] The DataFrame now contains {len(df.columns)} columns.")
+
+
+    return df
+
 
 

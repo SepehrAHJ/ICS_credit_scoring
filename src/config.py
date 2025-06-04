@@ -104,3 +104,25 @@ redundant_features_map = {
 }
 
 
+
+# Configuration for features with high missing values
+FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING = {
+    'features': [
+        'mths_since_last_record',
+        'mths_since_last_major_derog',
+        'mths_since_last_delinq'
+    ],
+    'binning': {
+        'bins': [0, 12, 36, float('inf')],
+        'labels': ['<12 months', '12-36 months', '>36 months'],
+        'no_record_label': 'No record',
+        'encoding': {
+            'No record': 0,
+            '<12 months': 1,
+            '12-36 months': 2,
+            '>36 months': 3
+        }
+    }
+}
+
+
