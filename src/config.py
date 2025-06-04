@@ -22,6 +22,15 @@ USELESS_FEATURES = [
 
 LEAKAGE_SURE = [
     'loan_status',
+    'loan_status_charged_off',
+    'loan_status_current',
+    'loan_status_default',
+    'loan_status_does_not_meet_the_credit_policy_status_charged_off',
+    'loan_status_does_not_meet_the_credit_policy_status_fully_paid',
+    'loan_status_fully_paid',
+    'loan_status_in_grace_period',
+    'loan_status_late_16_30_days',
+    'loan_status_late_31_120_days',
     'out_prncp',
     'out_prncp_inv',
     'total_pymnt',
