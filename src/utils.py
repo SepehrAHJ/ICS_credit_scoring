@@ -102,3 +102,32 @@ def compare_dataframe_columns(df1, df2):
 
     return common_columns, different_columns
 
+
+def md_pattern_missing_only(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Analyzes missing data patterns in a DataFrame, showing only the *missing* features for each pattern.
+    """
+    binary_mat = (~df.isna()).astype(int)
+    pattern_to_features = {}
+    for _, row in binary_mat.drop_duplicates().iterrows():
+        missing_cols = [col for col, value in row.items() if value == 0]
+        pattern_key = tuple(row.values)
+        pattern_to_features[pattern_key] = ', '.join(missing_cols) if missing_cols else 'None'
+    binary_mat['Pattern_Key'] = [tuple(row) for row in binary_mat[df.columns].values]
+    pattern_groups_df = binary_mat.groupby('Pattern_Key').size().reset_index(name='Count')
+    pattern_groups_df['Missing_Features'] = pattern_groups_df['Pattern_Key'].map(pattern_to_features)
+    pattern_groups_df['MissCount'] = pattern_groups_df['Pattern_Key'].apply(lambda x: x.count(0))
+    result_df = pattern_groups_df[['Missing_Features', 'Count', 'MissCount']]
+    result_df = result_df.sort_values(['MissCount', 'Count'], ascending=[True, False])
+    total_missing_per_col = df.isna().sum()
+    total_missing_overall = total_missing_per_col.sum()
+    summary_features = [f"{col}: {total_missing_per_col[col]}" for col in df.columns if total_missing_per_col[col] > 0]
+    total_features_str = ', '.join(summary_features) if summary_features else 'None'
+    total_row = pd.DataFrame([{
+        'Missing_Features': total_features_str,
+        'Count': len(df),
+        'MissCount': total_missing_overall
+    }])
+    final_result = pd.concat([result_df, total_row], ignore_index=True)
+    return final_result
+
