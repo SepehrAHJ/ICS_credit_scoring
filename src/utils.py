@@ -221,5 +221,37 @@ def get_styled_missing_summary(df, missing_summary_func, caption="Missing Data P
 
 
 
+def check_distribution(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """
+    Displays and returns the frequency distribution of a given column, including NaN values.
+
+    Args:
+        df (pd.DataFrame): The input DataFrame.
+        column (str): The column name to analyze.
+
+    Returns:
+        pd.DataFrame: A DataFrame showing each unique value (including NaN) and its frequency, sorted descending.
+    """
+    if column not in df.columns:
+        raise ValueError(f"Column '{column}' not found in DataFrame.")
+
+    value_counts = df[column].value_counts(dropna=False).reset_index()
+    value_counts.columns = ['Value', 'Frequency']
+    value_counts = value_counts.sort_values(by='Frequency', ascending=False).reset_index(drop=True)
+
+    null_count = df[column].isna().sum()
+    total_count = len(df)
+
+    print(f"\n📊 Frequency distribution for column: '{column}'\n")
+    print(value_counts)
+    print("\nℹ️ Summary:")
+    print(f"- Total rows: {total_count}")
+    print(f"- Missing (NaN) values: {null_count} ({round((null_count / total_count) * 100, 4)}%)")
+
+    return value_counts
+
+
+
+
 
 
