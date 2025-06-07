@@ -204,3 +204,54 @@ def run_mice_imputation(df, df_test, target_cols, random_state=0):
     return df, df_test
 
 
+
+def drop_rows_with_removable_patterns_by_mode(
+    df: pd.DataFrame,
+    summary_df: pd.DataFrame,
+    mode: str,
+    config: dict
+) -> pd.DataFrame:
+    """
+    Drops rows from the DataFrame that match removable multivariate missing patterns,
+    based on the specified mode ("train" or "test").
+
+    Args:
+        df (pd.DataFrame): Original dataset to be filtered.
+        summary_df (pd.DataFrame): Output from md_pattern_missing_only().
+        mode (str): Either "train" or "test".
+        config (dict): Dictionary containing REMOVABLE_MISSING_PATTERNS["train"/"test"].
+
+    Returns:
+        pd.DataFrame: Filtered DataFrame with removable patterns dropped.
+    """
+    patterns_to_remove = config.get(mode, [])
+    total_rows_before = len(df)
+
+    if not patterns_to_remove:
+        print(f"No patterns configured to remove for mode: {mode}")
+        return df
+
+    removable_feature_sets = summary_df[
+        summary_df["Missing_Features"].isin(patterns_to_remove)
+    ]["Missing_Features"]
+
+    # Get indices for all matching rows to drop
+    rows_to_drop = df[
+        df.apply(
+            lambda row: any(
+                all(pd.isna(row.get(feat.strip())) for feat in pattern.split(","))
+                for pattern in removable_feature_sets
+            ),
+            axis=1
+        )
+    ].index
+
+    df_cleaned = df.drop(index=rows_to_drop)
+    total_dropped = len(rows_to_drop)
+
+    print(f"[{mode.upper()}] Dropped {total_dropped} rows out of {total_rows_before} ({round((total_dropped / total_rows_before) * 100, 4)}%)")
+
+    return df_cleaned
+
+
+

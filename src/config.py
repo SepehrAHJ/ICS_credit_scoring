@@ -126,3 +126,22 @@ FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING = {
 }
 
 
+# These are patterns of missing features in rows we allow to drop entirely (based on data quality analysis)
+REMOVABLE_MISSING_PATTERNS = {
+    "train": [
+        "emp_title, collections_12_mths_ex_med",
+        "emp_title, revol_util",
+        "revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+        "emp_title, emp_length, revol_util",
+        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+    ],
+    "test": [
+        "emp_title, revol_util",
+        "emp_title, collections_12_mths_ex_med",
+        "emp_length, revol_util",
+        "emp_title, emp_length, revol_util",
+        "revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+    ]
+}
+
