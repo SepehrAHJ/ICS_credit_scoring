@@ -3,6 +3,10 @@ import logging
 import re
 from typing import Dict, List, Optional
 
+from sklearn.experimental import enable_iterative_imputer
+from sklearn.impute import IterativeImputer
+from sklearn.preprocessing import StandardScaler
+
 from src.config import FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING
 
 
@@ -171,5 +175,32 @@ def handle_high_missing_values(df: pd.DataFrame,
 
     return df
 
+
+
+def run_mice_imputation(df, df_test, target_cols, random_state=0):
+    """
+    Performs MICE imputation on both train and test sets using only train statistics.
+    """
+    df = df.copy()
+    df_test = df_test.copy()
+
+    # Standardize train
+    scaler = StandardScaler()
+    scaled_train = scaler.fit_transform(df[target_cols])
+
+    # Fit MICE only on train
+    imputer = IterativeImputer(random_state=random_state)
+    imputer.fit(scaled_train)
+
+    # Transform train
+    imputed_train = imputer.transform(scaled_train)
+    df[target_cols] = scaler.inverse_transform(imputed_train)
+
+    # Standardize and transform test
+    scaled_test = scaler.transform(df_test[target_cols])
+    imputed_test = imputer.transform(scaled_test)
+    df_test[target_cols] = scaler.inverse_transform(imputed_test)
+
+    return df, df_test
 
 

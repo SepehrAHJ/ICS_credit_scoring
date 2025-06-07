@@ -131,3 +131,54 @@ def md_pattern_missing_only(df: pd.DataFrame) -> pd.DataFrame:
     final_result = pd.concat([result_df, total_row], ignore_index=True)
     return final_result
 
+
+def compute_influx_from_summary(
+    summary_df: pd.DataFrame,
+    features: list[str],
+    threshold: float = 0.6
+) -> float:
+    """
+    Computes the influx ratio for a specific group of missing features
+    using a summary DataFrame from md_pattern_missing_only, and prints if it's good or bad.
+
+    Parameters:
+    - summary_df (pd.DataFrame): The output DataFrame from md_pattern_missing_only
+    - features (list[str]): The list of missing features to evaluate influx for
+    - threshold (float): Threshold to determine if the influx ratio is acceptable
+
+    Returns:
+    - float: Influx ratio (values between 0 and 1)
+    """
+    features_set = set(f.strip() for f in features)
+    total_group_missing = 0
+    total_group_missing_and_others_observed = 0
+
+    for _, row in summary_df.iterrows():
+        missing_feats = row['Missing_Features']
+        count = row['Count']
+
+        if missing_feats == 'None':
+            continue
+
+        row_feats_set = set(f.strip() for f in missing_feats.split(','))
+
+        if row_feats_set.issuperset(features_set):
+            total_group_missing += count
+            if row_feats_set == features_set:
+                total_group_missing_and_others_observed += count
+
+    if total_group_missing == 0:
+        influx_ratio = 0.0
+    else:
+        influx_ratio = total_group_missing_and_others_observed / total_group_missing
+
+    if influx_ratio >= threshold:
+        print(f"✅ Good influx ({influx_ratio:.2f}) for features: {features}")
+    else:
+        print(f"❌ Bad influx ({influx_ratio:.2f}) for features: {features}")
+
+    return influx_ratio
+
+
+
+
