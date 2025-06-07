@@ -180,5 +180,46 @@ def compute_influx_from_summary(
     return influx_ratio
 
 
+def get_styled_missing_summary(df, missing_summary_func, caption="Missing Data Patterns (Styled)"):
+    """
+    Generate a styled summary of missing data patterns for Jupyter display.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The input dataset to analyze for missing data patterns.
+
+    missing_summary_func : callable
+        Function to compute the summary DataFrame (e.g. md_pattern_missing_only).
+
+    caption : str, optional
+        Title to display on top of the styled output.
+
+    Returns
+    -------
+    pd.io.formats.style.Styler
+        A styled pandas Styler object for Jupyter rendering.
+    """
+    summary_df = missing_summary_func(df)
+
+    styled = summary_df.style \
+        .background_gradient(subset=['Count'], cmap='Blues', low=0.1, high=0.9) \
+        .background_gradient(subset=['MissCount'], cmap='Oranges', low=0.1, high=0.9) \
+        .apply(
+        lambda x: ['background-color: lightgray' if x.name == summary_df.index[-1] else '' for _ in x],
+        axis=1
+    ) \
+        .set_caption(caption) \
+        .set_properties(**{
+        'text-align': 'left',
+        'white-space': 'pre-wrap',
+        'line-height': '1.5em',
+        'max-width': '500px'
+    })
+
+    return styled
+
+
+
 
 
