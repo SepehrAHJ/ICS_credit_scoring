@@ -254,4 +254,44 @@ def drop_rows_with_removable_patterns_by_mode(
     return df_cleaned
 
 
+def convert_emp_length_to_numeric(emp_length_series):
+    """
+    Converts the 'emp_length' column from string representations to numeric values.
+
+    Handles various formats such as:
+        - '3 years' → 3
+        - '10+ years' → 10
+        - '1 year' → 1
+        - '< 1 year' → 0
+
+    Parameters:
+    emp_length_series (pd.Series): Input series containing employment length strings
+
+    Returns:
+    pd.Series: Series with converted numeric values (dtype: float)
+    """
+
+    # Define conversion mapping
+    def map_emp_length(value):
+        if pd.isna(value):
+            return float('nan')
+
+        # Handle special cases
+        if value == '< 1 year':
+            return 0.0
+        if value == '1 year':
+            return 1.0
+        if value == '10+ years':
+            return 10.0
+
+        # Extract numeric value from patterns like "3 years"
+        if 'years' in value:
+            num_str = value.split()[0]
+            if num_str.isdigit():
+                return float(num_str)
+
+        return float('nan')  # Fallback for unhandled formats
+
+    return emp_length_series.apply(map_emp_length)
+
 
