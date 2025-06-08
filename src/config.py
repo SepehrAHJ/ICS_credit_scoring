@@ -145,3 +145,11 @@ REMOVABLE_MISSING_PATTERNS = {
     ]
 }
 
+
+# Predefined US regions mapping
+US_REGIONS = {
+    'West': ['CA', 'OR', 'WA', 'NV', 'AZ', 'NM', 'CO', 'UT', 'ID', 'MT', 'WY', 'HI', 'AK'],
+    'South': ['TX', 'FL', 'GA', 'NC', 'VA', 'TN', 'SC', 'LA', 'AL', 'KY', 'OK', 'AR', 'MS', 'WV', 'DE', 'MD', 'DC'],
+    'Midwest': ['IL', 'OH', 'MI', 'IN', 'MO', 'MN', 'WI', 'IA', 'KS', 'NE', 'SD', 'ND'],
+    'Northeast': ['NY', 'NJ', 'PA', 'MA', 'CT', 'NH', 'RI', 'VT', 'ME']
+}
