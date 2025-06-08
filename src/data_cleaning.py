@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import KMeans
 
@@ -13,6 +13,8 @@ from src.config import FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING
 
 
 logger = logging.getLogger(__name__)
+
+
 
 def standardize_column_names(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -39,6 +41,7 @@ def standardize_column_names(df: pd.DataFrame) -> pd.DataFrame:
     df_copy.columns = new_columns
     return df_copy
 
+
 def get_constant_and_high_nan_columns(df, nan_threshold=0.9):
     """
     Remove columns that are constant or have too many missing values.
@@ -56,7 +59,6 @@ def get_constant_and_high_nan_columns(df, nan_threshold=0.9):
     cols_to_drop = list(set(constant_cols + high_nan_cols))
 
     return cols_to_drop
-
 
 
 def drop_redundant_features(df: pd.DataFrame,
@@ -138,7 +140,6 @@ def count_missing_all_columns(df):
         print(f"{col:<40} {count:>10} {pct:>9.2f}%")
 
 
-
 def handle_high_missing_values(df: pd.DataFrame,
                                features_with_missing: FEATURES_TO_KEEP_WITH_HIGH_MEANINGFUL_MISSING,
                                df_name: str = "DataFrame"
@@ -178,7 +179,6 @@ def handle_high_missing_values(df: pd.DataFrame,
     return df
 
 
-
 def run_mice_imputation(df, df_test, target_cols, random_state=0):
     """
     Performs MICE imputation on both train and test sets using only train statistics.
@@ -204,7 +204,6 @@ def run_mice_imputation(df, df_test, target_cols, random_state=0):
     df_test[target_cols] = scaler.inverse_transform(imputed_test)
 
     return df, df_test
-
 
 
 def drop_rows_with_removable_patterns_by_mode(
@@ -297,8 +296,6 @@ def convert_emp_length_to_numeric(emp_length_series):
     return emp_length_series.apply(map_emp_length)
 
 
-
-
 def preprocess_emp_title(train_series, test_series, n_clusters=15, random_state=42):
     """
     Preprocess emp_title feature with TF-IDF + KMeans clustering + handling missing values.
@@ -332,19 +329,4 @@ def preprocess_emp_title(train_series, test_series, n_clusters=15, random_state=
     test_clusters = kmeans.predict(X_test_tfidf)
 
     return train_clusters, test_clusters
-
-
-
-def encode_sub_grade(df_train, df_test):
-    """
-    Encodes the 'sub_grade' column from categorical (e.g., 'A1', 'B3') to numerical (1 to 35).
-    """
-    grade_mapping = {f'{grade}{num}': (ord(grade) - 65) * 5 + num
-                     for grade in 'ABCDEFG'
-                     for num in range(1, 6)}
-
-    df_train['sub_grade'] = df_train['sub_grade'].map(grade_mapping)
-    df_test['sub_grade'] = df_test['sub_grade'].map(grade_mapping)
-
-    return df_train, df_test
 
