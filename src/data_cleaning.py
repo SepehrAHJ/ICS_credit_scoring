@@ -332,3 +332,19 @@ def preprocess_emp_title(train_series, test_series, n_clusters=15, random_state=
     test_clusters = kmeans.predict(X_test_tfidf)
 
     return train_clusters, test_clusters
+
+
+
+def encode_sub_grade(df_train, df_test):
+    """
+    Encodes the 'sub_grade' column from categorical (e.g., 'A1', 'B3') to numerical (1 to 35).
+    """
+    grade_mapping = {f'{grade}{num}': (ord(grade) - 65) * 5 + num
+                     for grade in 'ABCDEFG'
+                     for num in range(1, 6)}
+
+    df_train['sub_grade'] = df_train['sub_grade'].map(grade_mapping)
+    df_test['sub_grade'] = df_test['sub_grade'].map(grade_mapping)
+
+    return df_train, df_test
+
