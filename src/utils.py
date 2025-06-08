@@ -251,6 +251,16 @@ def check_distribution(df: pd.DataFrame, column: str) -> pd.DataFrame:
     return value_counts
 
 
+def get_rare_categories(series, threshold=0.015):
+    """
+    Finds categories in a categorical series with frequency below threshold.
+    Returns list of rare categories.
+    """
+    freq = series.value_counts(normalize=True)
+    rare_cats = freq[freq < threshold].index.tolist()
+    return rare_cats
+
+
 
 
 
