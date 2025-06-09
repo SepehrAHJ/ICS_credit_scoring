@@ -296,37 +296,32 @@ def convert_emp_length_to_numeric(emp_length_series):
     return emp_length_series.apply(map_emp_length)
 
 
-def preprocess_emp_title(train_series, test_series, n_clusters=15, random_state=42):
+def preprocess_emp_title(train_series, valid_series, test_series, n_clusters=15, random_state=42):
     """
-    Preprocess emp_title feature with TF-IDF + KMeans clustering + handling missing values.
-    The same transformer fitted on train is applied to test.
-
-    Parameters:
-    - train_series: pd.Series of emp_title in train set (strings, can have NaN)
-    - test_series: pd.Series of emp_title in test set (strings, can have NaN)
-    - n_clusters: int, number of clusters for KMeans
-
-    Returns:
-    - train_clusters: np.array of cluster labels for train data
-    - test_clusters: np.array of cluster labels for test data
+    Preprocess emp_title feature using TF-IDF + KMeans clustering.
+    Train is used to fit TF-IDF and KMeans, and same models applied to valid and test.
     """
 
-    # 1. Handle missing values by filling with a special string
+    # Fill missing
     train_filled = train_series.fillna("missing_emp_title")
+    valid_filled = valid_series.fillna("missing_emp_title")
     test_filled = test_series.fillna("missing_emp_title")
 
-    # 2. Fit TF-IDF vectorizer on train and transform both train and test
+    # TF-IDF
     vectorizer = TfidfVectorizer(max_features=1000, stop_words='english')
     X_train_tfidf = vectorizer.fit_transform(train_filled)
+    X_valid_tfidf = vectorizer.transform(valid_filled)
     X_test_tfidf = vectorizer.transform(test_filled)
 
-    # 3. Fit KMeans on train TF-IDF vectors
+    # KMeans
     kmeans = KMeans(n_clusters=n_clusters, random_state=random_state)
     kmeans.fit(X_train_tfidf)
 
-    # 4. Predict clusters for train and test
+    # Predict clusters
     train_clusters = kmeans.predict(X_train_tfidf)
+    valid_clusters = kmeans.predict(X_valid_tfidf)
     test_clusters = kmeans.predict(X_test_tfidf)
 
-    return train_clusters, test_clusters
+    return train_clusters, valid_clusters, test_clusters
+
 

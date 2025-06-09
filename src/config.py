@@ -131,9 +131,17 @@ REMOVABLE_MISSING_PATTERNS = {
     "train": [
         "emp_title, collections_12_mths_ex_med",
         "emp_title, revol_util",
+        "revol_util, collections_12_mths_ex_med",
         "revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
         "emp_title, emp_length, revol_util",
-        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date"
+    ],
+    "valid": [
+        "emp_title, collections_12_mths_ex_med",
+        "emp_title, revol_util",
+        "revol_util, collections_12_mths_ex_med",
+        "revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+        "emp_title, emp_length, revol_util",
     ],
     "test": [
         "emp_title, revol_util",
@@ -141,7 +149,7 @@ REMOVABLE_MISSING_PATTERNS = {
         "emp_length, revol_util",
         "emp_title, emp_length, revol_util",
         "revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
-        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date",
+        "emp_title, revol_util, collections_12_mths_ex_med, earliest_cr_line_date"
     ]
 }
 
