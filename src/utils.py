@@ -1,4 +1,7 @@
 import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
 
 def display_dataframe_shapes(data_paths: dict):
     """
@@ -259,6 +262,67 @@ def get_rare_categories(series, threshold=0.015):
     freq = series.value_counts(normalize=True)
     rare_cats = freq[freq < threshold].index.tolist()
     return rare_cats
+
+
+def check_feature_consistency(df_train, df_valid, df_test):
+    train_cols = df_train.columns
+    valid_cols = df_valid.columns
+    test_cols = df_test.columns
+
+    if (train_cols.equals(valid_cols)) and (train_cols.equals(test_cols)):
+        print("✅ All datasets have identical features in the same order.")
+    else:
+        print("❌ Datasets do NOT have consistent features.")
+
+        if not train_cols.equals(valid_cols):
+            print("🔹 Train vs Valid mismatch:")
+            print("  Only in Train:", set(train_cols) - set(valid_cols))
+            print("  Only in Valid:", set(valid_cols) - set(train_cols))
+
+        if not train_cols.equals(test_cols):
+            print("🔹 Train vs Test mismatch:")
+            print("  Only in Train:", set(train_cols) - set(test_cols))
+            print("  Only in Test:", set(test_cols) - set(train_cols))
+
+
+
+def plot_numeric_distributions(df, max_cols=3, min_unique=10, figsize=(15, 4), title_fontsize=34):
+    """
+    Plots distribution (histograms) of numeric features with more than `min_unique` unique values.
+
+    Parameters:
+    - df: pandas DataFrame (X_train, not including target)
+    - max_cols: number of plots per row in the grid
+    - min_unique: min unique values a column must have to be plotted
+    - figsize: size of each individual subplot
+    - title_fontsize: font size for subplot titles
+    """
+    numeric_cols = df.select_dtypes(include=["float64", "int64"]).columns
+    selected_cols = [col for col in numeric_cols if df[col].nunique() > min_unique]
+
+    n = len(selected_cols)
+    if n == 0:
+        print("No numeric columns with sufficient unique values found.")
+        return
+
+    n_rows = int(np.ceil(n / max_cols))
+
+    fig, axes = plt.subplots(n_rows, max_cols, figsize=(figsize[0]*max_cols, figsize[1]*n_rows))
+    axes = axes.flatten() if n > 1 else [axes]
+
+    for i, col in enumerate(selected_cols):
+        sns.histplot(df[col].dropna(), kde=True, bins=30, ax=axes[i])
+        axes[i].set_title(col, fontsize=title_fontsize)
+        axes[i].set_xlabel("")
+        axes[i].set_ylabel("")
+
+    # Remove any empty subplots
+    for j in range(i + 1, len(axes)):
+        fig.delaxes(axes[j])
+
+    plt.tight_layout()
+    plt.show()
+
 
 
 
