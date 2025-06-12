@@ -132,4 +132,81 @@ def add_risk_acceleration(df_train, df_valid, df_test):
     return df_train, df_valid, df_test
 
 
+def calculate_risk_score(df):
+    """
+    Calculate a continuous risk score and a binary extreme high risk flag for each record in the DataFrame.
+
+    Parameters:
+    df (pd.DataFrame): Input DataFrame with required columns:
+        - 'sub_grade' (numeric)
+        - 'term_int' (integer)
+        - 'dti' (numeric)
+        - 'revol_util' (numeric)
+        - 'delinq_2yrs' (integer)
+        - 'emp_length' (numeric)
+
+    Returns:
+    pd.DataFrame: The same DataFrame with two new columns:
+        - 'extreme_high_risk': binary flag (1 if sub_grade > 20 and term_int == 60, else 0)
+        - 'risk_score': continuous risk score computed by weighted sum of features
+    """
+    df['high_risk'] = (
+            (df['sub_grade'] > 20) &
+            (df['term_int'] == 60)
+    ).astype(int)
+
+    df['risk_score'] = (
+            0.30 * df['sub_grade'] +
+            0.25 * (df['dti'] / 10) +
+            0.20 * (df['term_int'] == 60) * 2 +
+            0.15 * df['revol_util'] / 10 +
+            0.10 * df['delinq_2yrs']
+    )
+
+    return df
+
+
+def add_financial_features(df):
+    """
+    Add new financial-related features to the DataFrame.
+
+    Parameters:
+    df (pd.DataFrame): Input DataFrame with columns:
+        - 'annual_inc' (annual income)
+        - 'loan_amnt' (loan amount)
+        - 'revol_util' (revolving utilization %)
+        - 'dti' (debt-to-income ratio)
+        - 'delinq_2yrs' (number of delinquencies in last 2 years)
+        - 'credit_age_months' (age of credit in months)
+        - 'installment' (monthly installment)
+
+    Returns:
+    pd.DataFrame: The same DataFrame with three new columns:
+        - 'financial_stability': composite score of income, loan amount, revol_util, and dti
+        - 'recent_delinq_ratio': ratio of recent delinquencies to credit age (risk over time)
+        - 'debt_pressure': measure of monthly debt pressure relative to income
+    """
+
+    # Composite indicator of financial stability: higher is better
+    df['financial_stability'] = (
+        (df['annual_inc'] / df['loan_amnt']) *
+        (1 - df['revol_util'] / 100) -
+        df['dti']
+    )
+
+    # Ratio of recent delinquencies adjusted by credit age (avoid division by zero with +1)
+    df['recent_delinq_ratio'] = (
+        df['delinq_2yrs'] / (df['credit_age_months'] + 1)
+    )
+
+    # Monthly debt pressure: installment as fraction of monthly net income after installment
+    df['debt_pressure'] = (
+        df['installment'] / (df['annual_inc'] / 12 - df['installment'] + 1e-9)  # add tiny value to avoid zero division
+    )
+
+    return df
+
+
+
+
 
