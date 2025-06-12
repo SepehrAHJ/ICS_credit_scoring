@@ -2,6 +2,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
+import plotly.express as px
+
 
 def display_dataframe_shapes(data_paths: dict):
     """
@@ -285,6 +287,26 @@ def check_feature_consistency(df_train, df_valid, df_test):
             print("  Only in Test:", set(test_cols) - set(train_cols))
 
 
+def plot_target_distribution(df):
+    """
+    Plot the distribution of the binary target variable in a credit scoring context.
+
+    Parameters:
+    ----------
+    df : pd.DataFrame
+        A DataFrame that must include a 'target' column (0 = Bad, 1 = Good).
+
+    Returns:
+    -------
+    None
+    """
+    plt.figure(figsize=(6, 4))
+    sns.countplot(x='target', data=df, hue='target', palette='Set1', legend=False)
+    plt.title('Distribution of Target Variable (Credit Scoring)')
+    plt.xlabel('Target (0 = Bad, 1 = Good)')
+    plt.ylabel('Count')
+    plt.xticks([0, 1], ['Bad', 'Good'])
+    plt.show()
 
 def plot_numeric_distributions(df, max_cols=3, min_unique=10, figsize=(15, 4), title_fontsize=34):
     """
@@ -322,6 +344,246 @@ def plot_numeric_distributions(df, max_cols=3, min_unique=10, figsize=(15, 4), t
 
     plt.tight_layout()
     plt.show()
+
+
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import math
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import math
+
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+import math
+import numpy as np
+
+def plot_kde_by_target(df: pd.DataFrame, cols: list, target_col: str = 'target') -> None:
+    plt.style.use('seaborn-v0_8-darkgrid')
+
+    valid_cols = []
+    for col in cols:
+        if not pd.api.types.is_numeric_dtype(df[col]):
+            print(f"Skipping '{col}' (non-numeric)")
+            continue
+        series = df[col].copy()
+        if series.isna().any():
+            print(f"Feature '{col}' contains missing values. Filling with median.")
+            series = series.fillna(series.median())
+            df[col] = series
+        if series.nunique() <= 1:
+            print(f"Skipping '{col}' (constant values)")
+            continue
+        valid_cols.append(col)
+
+    if not valid_cols:
+        print("No valid columns to plot.")
+        return
+
+    n_cols = 2
+    n_rows = math.ceil(len(valid_cols) / n_cols)
+    fig, axes = plt.subplots(nrows=n_rows, ncols=n_cols, figsize=(16, n_rows * 4))
+
+    if n_rows == 1 and n_cols == 1:
+        axes = np.array([axes])
+    else:
+        axes = np.array(axes).flatten()
+
+    for i, col in enumerate(valid_cols):
+        if i >= len(axes):
+            print(f"Warning: More valid columns ({len(valid_cols)}) than available axes ({len(axes)}). Stopping.")
+            break
+        sns.kdeplot(
+            data=df,
+            x=col,
+            hue=target_col,
+            fill=True,
+            common_norm=False,
+            palette=['#1f77b4', '#FF6B6B'],
+            alpha=0.5,
+            ax=axes[i]
+        )
+        axes[i].set_title(f'Distribution of {col} by {target_col}', fontsize=12)
+        axes[i].set_xlabel(col, fontsize=10)
+        axes[i].set_ylabel('Density', fontsize=10)
+        axes[i].legend(title=target_col, labels=['Class 0', 'Class 1'])
+
+    for j in range(len(valid_cols), len(axes)):
+        fig.delaxes(axes[j])
+
+    plt.tight_layout()
+    plt.show()
+
+
+
+def plot_boxplots_by_target(df: pd.DataFrame, cols: list, target_col: str = 'target') -> None:
+    """
+    Plots Boxplots for given numeric columns with respect to the binary target variable,
+    in a grid layout.
+
+    Parameters:
+    ----------
+    df : pd.DataFrame
+        The input DataFrame containing features and the target column.
+    cols : list
+        List of numeric column names to be plotted.
+    target_col : str, optional
+        Name of the binary target column. Default is 'target'.
+
+    Raises:
+    ------
+    ValueError:
+        If the target column contains values other than 0 and 1.
+    """
+    import math
+
+    # Plot style
+    plt.style.use('seaborn-v0_8-darkgrid')
+    n_cols = 2
+    n_rows = math.ceil(len(cols) / n_cols)
+    fig, axes = plt.subplots(nrows=n_rows, ncols=n_cols, figsize=(16, n_rows * 4))
+    axes = axes.flatten()
+
+    # Check target values
+    if not df[target_col].isin([0, 1]).all():
+        raise ValueError("Target column must contain only 0 and 1.")
+
+    for i, col in enumerate(cols):
+        if df[col].isna().any():
+            df[col] = df[col].fillna(df[col].median())
+
+        sns.boxplot(
+            data=df,
+            x=target_col,
+            y=col,
+            palette=['#1f77b4', '#FF6B6B'],
+            ax=axes[i]
+        )
+        axes[i].set_title(f'Boxplot of {col} by {target_col}', fontsize=12)
+        axes[i].set_xlabel(target_col)
+        axes[i].set_ylabel(col)
+
+    # Remove empty subplots if any
+    for j in range(len(cols), len(axes)):
+        fig.delaxes(axes[j])
+
+    plt.tight_layout()
+    plt.show()
+
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+import math
+
+def plot_countplots_by_target(df: pd.DataFrame, cols: list, target_col: str = 'target') -> None:
+    """
+    Plots countplots for a list of categorical columns,
+    separated by the binary target variable.
+
+    Parameters:
+    ----------
+    df : pd.DataFrame
+        Input DataFrame containing features and target.
+    cols : list
+        List of categorical column names to plot.
+    target_col : str, optional
+        Name of the target column. Default is 'target'.
+
+    Notes:
+    ------
+    For large number of categories, plots might be crowded.
+    Adjust figsize or plotting parameters if needed.
+    """
+    n_cols = 3
+    n_rows = math.ceil(len(cols) / n_cols)
+    fig, axes = plt.subplots(nrows=n_rows, ncols=n_cols, figsize=(18, n_rows * 5))
+    axes = axes.flatten()
+
+    for i, col in enumerate(cols):
+        sns.countplot(
+            data=df,
+            x=col,
+            hue=target_col,
+            palette='Set2',
+            ax=axes[i]
+        )
+        axes[i].set_title(f'Countplot of {col} by {target_col}', fontsize=12)
+        axes[i].set_xlabel(col, fontsize=10)
+        axes[i].set_ylabel('Count', fontsize=10)
+        axes[i].legend(title=target_col)
+
+        if df[col].nunique() > 6:
+            axes[i].tick_params(axis='x', rotation=45)
+
+    for j in range(len(cols), len(axes)):
+        fig.delaxes(axes[j])
+
+    plt.tight_layout()
+    plt.show()
+
+
+def plot_pairplot(df, features, target='target', sample_size=300):
+    """
+    Plot pairplot for selected features along with the target variable.
+
+    Parameters:
+    -----------
+    df : pandas.DataFrame
+        The dataframe containing the data.
+    features : list of str
+        List of feature column names to include in the pairplot.
+    target : str, optional (default='target')
+        The name of the target column for hue coloring.
+    sample_size : int, optional (default=300)
+        Number of samples to randomly select for plotting to improve performance.
+
+    Returns:
+    --------
+    None
+    """
+    # Add target to features list if not already included
+    if target not in features:
+        features = features + [target]
+
+    # Sample data for faster plotting if dataset is large
+    if len(df) > sample_size:
+        sample_df = df[features].sample(sample_size, random_state=42)
+    else:
+        sample_df = df[features]
+
+    # Plot pairplot with target as hue
+    sns.pairplot(sample_df, hue=target, palette='coolwarm', plot_kws={'alpha': 0.6, 's': 20})
+    plt.show()
+
+
+def plot_features_over_time(df, features):
+    """
+    Plots groupby mean time trends for each feature in a simple, individual loop.
+
+    Parameters:
+    -----------
+    df : pandas.DataFrame
+        DataFrame containing 'issue_d_date' and target features.
+    features : list of str
+        Features to plot.
+
+    Returns:
+    --------
+    None
+    """
+    for feature in features:
+        df.groupby('issue_d_date')[feature].mean().plot(figsize=(12, 4))
+        plt.title(f"Average {feature} Over Time")
+        plt.xlabel("Issue Date")
+        plt.ylabel(f"Average {feature}")
+        plt.grid(True)
+        plt.show()
+
 
 
 
