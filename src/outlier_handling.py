@@ -82,6 +82,79 @@ def select_strategy_continuous(df, features, thresholds=None):
     return strategy_dict
 
 
+def select_strategy_discrete(df, features, thresholds={}):
+    """
+    Determine an appropriate outlier handling and transformation strategy
+    for discrete numeric features.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        The input dataframe (used to compute statistics only).
+    features : list of str
+        List of discrete numeric feature names to analyze.
+    thresholds : dict, optional
+        Custom thresholds to override the defaults. Supported keys:
+            - 'zero_ratio_thresh': float (default=0.3)
+                Minimum proportion of zeros to consider a feature zero-inflated.
+            - 'rare_value_thresh': float (default=0.01)
+                Frequency below which values are considered rare.
+            - 'outlier_quantile': float (default=0.99)
+                Quantile threshold to detect upper outliers.
+            - 'max_categories': int (default=20)
+                Maximum allowed unique values before grouping is recommended.
+
+    Returns:
+    --------
+    dict
+        Dictionary mapping each feature to:
+            - 'strategy': Suggested handling strategy (e.g., 'zero_inflated', 'quantile_group', 'winsorize').
+            - 'stats': Dictionary of basic statistics used for decision-making.
+    """
+
+    # Default thresholds
+    defaults = {
+        'zero_ratio_thresh': 0.3,
+        'rare_value_thresh': 0.01,
+        'outlier_quantile': 0.99,
+        'max_categories': 20
+    }
+    # Merge custom thresholds if provided
+    thresh = {**defaults, **thresholds}
+
+    strategy_report = {}
+
+    for feature in features:
+        # Compute basic statistics
+        value_counts = df[feature].value_counts(normalize=True)
+        zero_ratio = (df[feature] == 0).mean()
+        n_unique = df[feature].nunique()
+        upper_outlier = df[feature].quantile(thresh['outlier_quantile'])
+
+        # Decide strategy based on feature characteristics
+        if zero_ratio > thresh['zero_ratio_thresh']:
+            strategy = 'zero_inflated'
+        elif n_unique > thresh['max_categories']:
+            strategy = 'quantile_group'
+        else:
+            strategy = 'winsorize'
+
+        # Aggregate stats for reporting
+        stats = {
+            'zero_ratio': zero_ratio,
+            'n_unique': n_unique,
+            'upper_outlier': upper_outlier,
+            'most_common': value_counts.idxmax(),
+            'most_common_ratio': value_counts.max()
+        }
+
+        strategy_report[feature] = {
+            'strategy': strategy,
+            'stats': stats
+        }
+
+    return strategy_report
+
 
 def apply_boxcox(train_df, valid_df=None, test_df=None, features=None):
     """

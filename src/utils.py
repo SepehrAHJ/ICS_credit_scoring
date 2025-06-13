@@ -628,6 +628,50 @@ def plot_distribution_comparison_side_by_side(df_before, df_after, features, bin
     plt.show()
 
 
+def plot_discrete_distribution_comparison(df_before, df_after, features, method_name=""):
+    """
+    Plots side-by-side histograms for discrete numeric features before and after transformation.
+
+    Parameters:
+    -----------
+    df_before : pd.DataFrame
+        DataFrame containing original (pre-transformation) values.
+    df_after : pd.DataFrame
+        DataFrame containing transformed values.
+    features : list
+        List of feature names to plot.
+    method_name : str
+        Name of the transformation method (e.g., 'Sqrt', 'Winsorize') for title annotations.
+    """
+
+    n = len(features)
+    fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))
+
+    if n == 1:
+        axes = np.array([axes])  # Ensure axes is always 2D
+
+    for i, col in enumerate(features):
+        # Set bins for discrete values
+        max_val = int(max(df_before[col].max(), df_after[col].max())) + 1
+        bins = np.arange(0, max_val + 1)
+
+        # Before
+        sns.histplot(df_before[col], bins=bins, discrete=True, ax=axes[i, 0], color='steelblue')
+        axes[i, 0].set_title(f"{col} - Before")
+        axes[i, 0].set_xlabel(col)
+        axes[i, 0].grid(True)
+
+        # After
+        sns.histplot(df_after[col], bins=30, ax=axes[i, 1], color='darkorange')
+        axes[i, 1].set_title(f"{col} - After ({method_name})")
+        axes[i, 1].set_xlabel(col)
+        axes[i, 1].grid(True)
+
+    plt.tight_layout()
+    plt.show()
+
+
+
 
 
 
