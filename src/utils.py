@@ -585,11 +585,9 @@ def plot_features_over_time(df, features):
         plt.show()
 
 
-import matplotlib.pyplot as plt
-import seaborn as sns
 
 
-def plot_distribution_comparison_side_by_side(df_before, df_after, features, bins=100):
+def plot_distribution_comparison_side_by_side(df_before, df_after, features, bins=100, method_name=" "):
     """
     Plots KDE (density) of each feature before and after transformation with scale handling.
 
@@ -603,9 +601,15 @@ def plot_distribution_comparison_side_by_side(df_before, df_after, features, bin
         List of feature names
     bins : int
         Number of bins for histogram (if used)
+    method_name : str
+        Name of the transformation method (e.g., 'Box-Cox', 'Sqrt', 'Log') to use in plot titles
     """
+
     n = len(features)
-    fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))  # 2 ستون، n ردیف
+    fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))
+
+    if n == 1:
+        axes = np.array([axes])  # Ensure axes is always 2D for consistency
 
     for i, col in enumerate(features):
         # Before
@@ -616,7 +620,7 @@ def plot_distribution_comparison_side_by_side(df_before, df_after, features, bin
 
         # After
         sns.histplot(df_after[col], kde=True, bins=bins, ax=axes[i, 1], color='darkorange')
-        axes[i, 1].set_title(f"{col} - After (Box-Cox)")
+        axes[i, 1].set_title(f"{col} - After ({method_name})")
         axes[i, 1].set_xlabel(col)
         axes[i, 1].grid(True)
 

@@ -118,3 +118,109 @@ def apply_boxcox(train_df, valid_df=None, test_df=None, features=None):
 
 
 
+
+def apply_sqrt(train_df, valid_df=None, test_df=None, features=None):
+    """
+    Applies square root transformation to specified features across train/valid/test datasets.
+
+    Steps:
+    - Clips all values <= 0 to 0 (since sqrt is only defined for non-negative numbers).
+    - Applies numpy.sqrt element-wise to each specified column.
+    - Returns transformed dataframes. No fitting required (deterministic transform).
+
+    Parameters
+    ----------
+    train_df : pd.DataFrame
+        Training dataset.
+
+    valid_df : pd.DataFrame, optional
+        Validation dataset (default is None).
+
+    test_df : pd.DataFrame, optional
+        Test dataset (default is None).
+
+    features : list
+        List of column names to transform.
+
+    Returns
+    -------
+    train_df_trans : pd.DataFrame
+        Transformed training data.
+
+    valid_df_trans : pd.DataFrame or None
+        Transformed validation data (if provided).
+
+    test_df_trans : pd.DataFrame or None
+        Transformed test data (if provided).
+
+    transform_log : dict
+        Dictionary containing info on transformed features.
+    """
+    if features is None:
+        raise ValueError("You must provide a list of features to transform.")
+
+    train_df_trans = train_df.copy()
+    valid_df_trans = valid_df.copy() if valid_df is not None else None
+    test_df_trans = test_df.copy() if test_df is not None else None
+    transform_log = {}
+
+    for col in features:
+        # Clip non-positive values to 0
+        train_df_trans[col] = train_df_trans[col].clip(lower=0)
+        train_df_trans[col] = np.sqrt(train_df_trans[col])
+
+        if valid_df_trans is not None:
+            valid_df_trans[col] = valid_df_trans[col].clip(lower=0)
+            valid_df_trans[col] = np.sqrt(valid_df_trans[col])
+
+        if test_df_trans is not None:
+            test_df_trans[col] = test_df_trans[col].clip(lower=0)
+            test_df_trans[col] = np.sqrt(test_df_trans[col])
+
+        transform_log[col] = "sqrt"
+
+    return train_df_trans, valid_df_trans, test_df_trans, transform_log
+
+
+def apply_log(train_df, valid_df=None, test_df=None, features=None):
+    """
+    Applies log1p transformation on selected features using train_df only.
+    Automatically clips values < 0 to 0 before applying log1p.
+
+    Parameters:
+    -----------
+    train_df : pd.DataFrame
+        Training dataframe to be transformed and fitted.
+    valid_df : pd.DataFrame, optional
+        Validation dataframe to be transformed.
+    test_df : pd.DataFrame, optional
+        Test dataframe to be transformed.
+    features : list of str
+        List of features to apply log1p on.
+
+    Returns:
+    --------
+    Tuple of transformed train_df, valid_df, test_df.
+    """
+    train_df_trans = train_df.copy()
+    valid_df_trans = valid_df.copy() if valid_df is not None else None
+    test_df_trans = test_df.copy() if test_df is not None else None
+
+    for col in features:
+        # Clip to non-negative before log1p
+        train_df_trans[col] = train_df_trans[col].clip(lower=0)
+        train_df_trans[col] = np.log1p(train_df_trans[col])
+
+        if valid_df_trans is not None:
+            valid_df_trans[col] = valid_df_trans[col].clip(lower=0)
+            valid_df_trans[col] = np.log1p(valid_df_trans[col])
+
+        if test_df_trans is not None:
+            test_df_trans[col] = test_df_trans[col].clip(lower=0)
+            test_df_trans[col] = np.log1p(test_df_trans[col])
+
+    return train_df_trans, valid_df_trans, test_df_trans
+
+
+
+
