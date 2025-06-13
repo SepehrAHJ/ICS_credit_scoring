@@ -161,3 +161,25 @@ US_REGIONS = {
     'Midwest': ['IL', 'OH', 'MI', 'IN', 'MO', 'MN', 'WI', 'IA', 'KS', 'NE', 'SD', 'ND'],
     'Northeast': ['NY', 'NJ', 'PA', 'MA', 'CT', 'NH', 'RI', 'VT', 'ME']
 }
+
+
+OUTLIER_FEATURE_GROUPS = {
+    "continuous_numeric": [
+        "loan_amnt", "installment", "annual_inc", "revol_bal",
+        "tot_coll_amt", "tot_cur_bal", "total_rev_hi_lim", "credit_age_months"
+    ],
+    "discrete_numeric": [
+        "delinq_2yrs", "inq_last_6mths", "open_acc", "pub_rec",
+        "total_acc", "collections_12_mths_ex_med",
+    ],
+    "ordinal_features": [
+        "sub_grade", "emp_length"
+    ],
+    "ratio_percent": [
+        "dti", "revol_util", "int_rate", 'int_rate_deviation'
+    ],
+    "risk_indicators": [
+        "risk_score", "financial_stability",
+        "debt_pressure", "risk_acceleration"
+    ]
+}

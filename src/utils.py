@@ -585,6 +585,44 @@ def plot_features_over_time(df, features):
         plt.show()
 
 
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+
+def plot_distribution_comparison_side_by_side(df_before, df_after, features, bins=100):
+    """
+    Plots KDE (density) of each feature before and after transformation with scale handling.
+
+    Parameters:
+    -----------
+    df_before : pd.DataFrame
+        DataFrame containing original features
+    df_after : pd.DataFrame
+        DataFrame after transformation
+    features : list
+        List of feature names
+    bins : int
+        Number of bins for histogram (if used)
+    """
+    n = len(features)
+    fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))  # 2 ستون، n ردیف
+
+    for i, col in enumerate(features):
+        # Before
+        sns.histplot(df_before[col], kde=True, bins=bins, ax=axes[i, 0], color='steelblue')
+        axes[i, 0].set_title(f"{col} - Before")
+        axes[i, 0].set_xlabel(col)
+        axes[i, 0].grid(True)
+
+        # After
+        sns.histplot(df_after[col], kde=True, bins=bins, ax=axes[i, 1], color='darkorange')
+        axes[i, 1].set_title(f"{col} - After (Box-Cox)")
+        axes[i, 1].set_xlabel(col)
+        axes[i, 1].grid(True)
+
+    plt.tight_layout()
+    plt.show()
+
 
 
 
