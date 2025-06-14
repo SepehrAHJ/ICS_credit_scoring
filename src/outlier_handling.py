@@ -296,4 +296,58 @@ def apply_log(train_df, valid_df=None, test_df=None, features=None):
 
 
 
+def apply_winsorize(train_df, valid_df, test_df, features, limits=(0.01, 0.01)):
+    """
+    Apply Winsorizing transformation to specified features in train, valid, and test datasets.
+
+    Parameters:
+    -----------
+    train_df : pd.DataFrame
+        Training dataset.
+    valid_df : pd.DataFrame
+        Validation dataset.
+    test_df : pd.DataFrame
+        Test dataset.
+    features : list
+        List of feature names to apply Winsorizing.
+    limits : tuple, optional
+        Lower and upper percentile limits for Winsorizing (default: (0.01, 0.01) for 1% and 99%).
+
+    Returns:
+    --------
+    train_df : pd.DataFrame
+        Transformed training dataset.
+    valid_df : pd.DataFrame
+        Transformed validation dataset.
+    test_df : pd.DataFrame
+        Transformed test dataset.
+    winsorize_params : dict
+        Dictionary of lower and upper bounds for each feature.
+    """
+    # Initialize dictionary to store Winsorizing bounds
+    winsorize_params = {}
+
+    # Copy dataframes to avoid modifying originals
+    train_df = train_df.copy()
+    valid_df = valid_df.copy()
+    test_df = test_df.copy()
+
+    for col in features:
+        # Calculate lower and upper bounds based on training data percentiles
+        lower_bound = train_df[col].quantile(limits[0])
+        upper_bound = train_df[col].quantile(1 - limits[1])
+
+        # Store bounds for reproducibility
+        winsorize_params[col] = {'lower': lower_bound, 'upper': upper_bound}
+
+        # Apply Winsorizing to training, validation, and test sets
+        train_df[col] = np.clip(train_df[col], lower_bound, upper_bound)
+        valid_df[col] = np.clip(valid_df[col], lower_bound, upper_bound)
+        test_df[col] = np.clip(test_df[col], lower_bound, upper_bound)
+
+    return train_df, valid_df, test_df, winsorize_params
+
+
+
+
 
