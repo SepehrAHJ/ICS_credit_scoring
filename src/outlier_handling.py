@@ -156,6 +156,208 @@ def select_strategy_discrete(df, features, thresholds={}):
     return strategy_report
 
 
+def select_strategy_ordinal(df, features, thresholds={}):
+    """
+    Select outlier handling strategy for ordinal features already converted to numeric.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Training dataset (used only for computing statistics).
+    features : list
+        List of ordinal numeric features.
+    thresholds : dict, optional
+        Custom thresholds to override defaults.
+
+    Returns:
+    --------
+    dict
+        Dictionary with proposed strategy and statistics for each feature.
+    """
+    # Default thresholds
+    defaults = {
+        'outlier_thresh': 0.01,  # Outlier percentage threshold for triggering winsorize
+        'skew_thresh': 1.0,  # Skewness threshold for transformation
+        'min_unique': 5  # Minimum unique values for further analysis
+    }
+    thresh = {**defaults, **thresholds}
+
+    strategy_report = {}
+
+    for feature in features:
+        # Compute statistics
+        n_unique = df[feature].nunique()
+        skewness = float(df[feature].skew())
+        q1, q3 = df[feature].quantile([0.25, 0.75])
+        iqr = q3 - q1
+        outlier_pct = float(((df[feature] < (q1 - 1.5 * iqr)) |
+                             (df[feature] > (q3 + 1.5 * iqr))).mean())
+
+        # Determine strategy
+        if n_unique < thresh['min_unique']:
+            strategy = 'one_hot'
+        elif outlier_pct > thresh['outlier_thresh']:
+            strategy = 'winsorize'
+        elif abs(skewness) > thresh['skew_thresh']:
+            strategy = 'log' if skewness > 0 else 'boxcox'
+        else:
+            strategy = 'None'
+
+        # Collect statistics with rounded values
+        stats = {
+            'n_unique': n_unique,
+            'skewness': round(skewness, 2),
+            'outlier_pct': round(outlier_pct, 2),
+            'q1': q1,
+            'q3': q3
+        }
+
+        strategy_report[feature] = {
+            'strategy': strategy,
+            'stats': stats
+        }
+
+    return strategy_report
+
+
+def select_strategy_ratio_percent(df, features, thresholds={}):
+    """
+    Select outlier handling strategy for ratio and percentage features.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Training dataset.
+    features : list
+        List of ratio/percentage features.
+    thresholds : dict, optional
+        Custom thresholds to override defaults.
+
+    Returns:
+    --------
+    dict
+        Dictionary with proposed strategy, statistics, and bounds for each feature.
+    """
+    # Default thresholds
+    defaults = {
+        'lower_bound': 0,  # Reasonable lower bound
+        'upper_bound': 100,  # Reasonable upper bound
+        'outlier_thresh': 0.01,  # Percentage of points outside bounds
+        'skew_thresh': 1.5,  # Skewness threshold for transformation
+        'zero_thresh': 0.1  # Threshold for percentage of zeros
+    }
+    thresh = {**defaults, **thresholds}
+
+    strategy_report = {}
+
+    for feature in features:
+        # Compute statistics
+        below_min = float((df[feature] < thresh['lower_bound']).mean())
+        above_max = float((df[feature] > thresh['upper_bound']).mean())
+        zero_pct = float((df[feature] == 0).mean())
+        skewness = float(df[feature].skew())
+        mean = float(df[feature].mean())
+        std = float(df[feature].std())
+
+        # Determine strategy
+        if above_max > thresh['outlier_thresh'] or below_min > thresh['outlier_thresh']:
+            strategy = 'clip_then_log'
+        elif zero_pct > thresh['zero_thresh']:
+            strategy = 'log1p'
+        elif abs(skewness) > thresh['skew_thresh']:
+            strategy = 'log' if skewness > 0 else 'boxcox'
+        else:
+            strategy = 'None'
+
+        # Collect statistics with rounded values
+        stats = {
+            'below_min_pct': round(below_min, 2),
+            'above_max_pct': round(above_max, 2),
+            'zero_pct': round(zero_pct, 2),
+            'skewness': round(skewness, 2),
+            'mean': round(mean, 2),
+            'std': round(std, 2)
+        }
+
+        strategy_report[feature] = {
+            'strategy': strategy,
+            'stats': stats,
+            'bounds': (thresh['lower_bound'], thresh['upper_bound'])
+        }
+
+    return strategy_report
+
+
+
+def select_strategy_risk_indicators(df, features, thresholds={}):
+    """
+    Select outlier handling strategy for risk indicator features.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Training dataset used for computing statistics.
+    features : list
+        List of risk indicator features.
+    thresholds : dict, optional
+        Custom thresholds to override defaults.
+
+    Returns:
+    --------
+    dict
+        Dictionary with proposed strategy and statistics for each feature.
+    """
+    # Default thresholds
+    defaults = {
+        'outlier_thresh': 0.01,  # Percentage of outliers for triggering winsorize
+        'skew_thresh': 1.5,  # Skewness threshold for transformation
+        'zero_thresh': 0.1  # Threshold for percentage of zeros
+    }
+    thresh = {**defaults, **thresholds}
+
+    strategy_report = {}
+
+    for feature in features:
+        # Compute statistics
+        q1, q3 = df[feature].quantile([0.25, 0.75])
+        iqr = q3 - q1
+        outlier_pct = float(((df[feature] < (q1 - 1.5 * iqr)) |
+                             (df[feature] > (q3 + 1.5 * iqr))).mean())
+        zero_pct = float((df[feature] == 0).mean())
+        skewness = float(df[feature].skew())
+        mean = float(df[feature].mean())
+        std = float(df[feature].std())
+
+        # Determine strategy
+        if outlier_pct > thresh['outlier_thresh']:
+            strategy = 'winsorize'
+        elif zero_pct > thresh['zero_thresh']:
+            strategy = 'log1p'
+        elif abs(skewness) > thresh['skew_thresh']:
+            strategy = 'log' if skewness > 0 else 'boxcox'
+        else:
+            strategy = 'None'
+
+        # Collect statistics with rounded values
+        stats = {
+            'outlier_pct': round(outlier_pct, 2),
+            'zero_pct': round(zero_pct, 2),
+            'skewness': round(skewness, 2),
+            'mean': round(mean, 2),
+            'std': round(std, 2),
+            'q1': round(q1, 2),
+            'q3': round(q3, 2)
+        }
+
+        strategy_report[feature] = {
+            'strategy': strategy,
+            'stats': stats
+        }
+
+    return strategy_report
+
+
+
 def apply_boxcox(train_df, valid_df=None, test_df=None, features=None):
     """
     Applies Box-Cox transformation on selected features using train_df only.
@@ -346,6 +548,69 @@ def apply_winsorize(train_df, valid_df, test_df, features, limits=(0.01, 0.01)):
         test_df[col] = np.clip(test_df[col], lower_bound, upper_bound)
 
     return train_df, valid_df, test_df, winsorize_params
+
+
+def apply_clip_then_log(train_df, valid_df, test_df, features, strategy_report, epsilon=1e-6):
+    """
+    Apply clip-then-log transformation to specified ratio/percentage features.
+
+    Parameters:
+    -----------
+    train_df : pd.DataFrame
+        Training dataset.
+    valid_df : pd.DataFrame
+        Validation dataset.
+    test_df : pd.DataFrame
+        Test dataset.
+    features : list
+        List of feature names to apply clip-then-log transformation.
+    strategy_report : dict
+        Dictionary containing bounds for each feature (from select_strategy_ratio_percent).
+    epsilon : float, optional
+        Small constant to ensure positive values for log transformation (default: 1e-6).
+
+    Returns:
+    --------
+    train_df : pd.DataFrame
+        Transformed training dataset.
+    valid_df : pd.DataFrame
+        Transformed validation dataset.
+    test_df : pd.DataFrame
+        Transformed test dataset.
+    transform_params : dict
+        Dictionary of transformation parameters (bounds and shift constants) for each feature.
+    """
+    # Initialize dictionary to store transformation parameters
+    transform_params = {}
+
+    # Copy dataframes to avoid modifying originals
+    train_df = train_df.copy()
+    valid_df = valid_df.copy()
+    test_df = test_df.copy()
+
+    for col in features:
+        # Get bounds from strategy report
+        lower_bound, upper_bound = strategy_report[col]['bounds']
+
+        # Compute minimum value in training data to handle negative values
+        min_value = float(train_df[col].min())
+        shift = 0.0
+        if min_value <= 0:
+            shift = -min_value + epsilon  # Shift to make all values positive
+
+        # Clip values to bounds and apply log transformation
+        train_df[col] = np.log(np.clip(train_df[col] + shift, lower_bound + shift, upper_bound + shift))
+        valid_df[col] = np.log(np.clip(valid_df[col] + shift, lower_bound + shift, upper_bound + shift))
+        test_df[col] = np.log(np.clip(test_df[col] + shift, lower_bound + shift, upper_bound + shift))
+
+        # Store transformation parameters
+        transform_params[col] = {
+            'lower_bound': lower_bound,
+            'upper_bound': upper_bound,
+            'shift': round(shift, 2)
+        }
+
+    return train_df, valid_df, test_df, transform_params
 
 
 

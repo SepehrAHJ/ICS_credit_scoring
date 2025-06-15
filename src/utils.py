@@ -587,39 +587,62 @@ def plot_features_over_time(df, features):
 
 
 
-def plot_distribution_comparison_side_by_side(df_before, df_after, features, bins=100, method_name=" "):
+def plot_distribution_comparison_side_by_side(df_before, df_after, features, bins=100, method_name=""):
     """
-    Plots KDE (density) of each feature before and after transformation with scale handling.
+    Plots KDE (density) of each feature before and after transformation with synchronized axis scales.
 
     Parameters:
     -----------
     df_before : pd.DataFrame
-        DataFrame containing original features
+        DataFrame containing original features.
     df_after : pd.DataFrame
-        DataFrame after transformation
+        DataFrame after transformation.
     features : list
-        List of feature names
-    bins : int
-        Number of bins for histogram (if used)
-    method_name : str
-        Name of the transformation method (e.g., 'Box-Cox', 'Sqrt', 'Log') to use in plot titles
-    """
+        List of feature names.
+    bins : int, optional
+        Number of bins for histogram (default: 100).
+    method_name : str, optional
+        Name of the transformation method (e.g., 'Winsorize', 'ClipThenLog') for plot titles.
 
+    Returns:
+    --------
+    None
+        Displays side-by-side plots with synchronized axes.
+    """
     n = len(features)
     fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))
 
     if n == 1:
-        axes = np.array([axes])  # Ensure axes is always 2D for consistency
+        axes = np.array([axes])  # Ensure axes is 2D for consistency
 
     for i, col in enumerate(features):
-        # Before
-        sns.histplot(df_before[col], kde=True, bins=bins, ax=axes[i, 0], color='steelblue')
+        # Compute x-axis limits (min/max across before and after with padding)
+        x_min = float(min(df_before[col].min(), df_after[col].min()))
+        x_max = float(max(df_before[col].max(), df_after[col].max()))
+        x_pad = (x_max - x_min) * 0.05  # 5% padding
+        x_limits = (x_min - x_pad, x_max + x_pad)
+
+        # Plot histograms and KDEs
+        before_hist = sns.histplot(df_before[col], kde=True, bins=bins, ax=axes[i, 0], color='steelblue')
+        after_hist = sns.histplot(df_after[col], kde=True, bins=bins, ax=axes[i, 1], color='darkorange')
+
+        # Compute y-axis limits (max KDE density across both plots)
+        before_kde = before_hist.get_lines()[0].get_ydata()
+        after_kde = after_hist.get_lines()[0].get_ydata()
+        y_max = float(max(before_kde.max(), after_kde.max()))
+        y_limits = (0, y_max * 1.05)  # 5% padding above max density
+
+        # Set synchronized axis limits
+        axes[i, 0].set_xlim(x_limits)
+        axes[i, 1].set_xlim(x_limits)
+        axes[i, 0].set_ylim(y_limits)
+        axes[i, 1].set_ylim(y_limits)
+
+        # Customize titles and labels
         axes[i, 0].set_title(f"{col} - Before")
         axes[i, 0].set_xlabel(col)
         axes[i, 0].grid(True)
 
-        # After
-        sns.histplot(df_after[col], kde=True, bins=bins, ax=axes[i, 1], color='darkorange')
         axes[i, 1].set_title(f"{col} - After ({method_name})")
         axes[i, 1].set_xlabel(col)
         axes[i, 1].grid(True)
@@ -628,9 +651,10 @@ def plot_distribution_comparison_side_by_side(df_before, df_after, features, bin
     plt.show()
 
 
+
 def plot_discrete_distribution_comparison(df_before, df_after, features, method_name=""):
     """
-    Plots side-by-side histograms for discrete numeric features before and after transformation.
+    Plots side-by-side histograms for discrete numeric features before and after transformation with synchronized axis scales.
 
     Parameters:
     -----------
@@ -640,35 +664,63 @@ def plot_discrete_distribution_comparison(df_before, df_after, features, method_
         DataFrame containing transformed values.
     features : list
         List of feature names to plot.
-    method_name : str
-        Name of the transformation method (e.g., 'Sqrt', 'Winsorize') for title annotations.
-    """
+    method_name : str, optional
+        Name of the transformation method (e.g., 'Winsorize', 'Sqrt') for title annotations.
 
+    Returns:
+    --------
+    None
+        Displays side-by-side histograms with synchronized axes.
+    """
     n = len(features)
     fig, axes = plt.subplots(n, 2, figsize=(12, 4 * n))
 
     if n == 1:
-        axes = np.array([axes])  # Ensure axes is always 2D
+        axes = np.array([axes])  # Ensure axes is 2D for consistency
 
     for i, col in enumerate(features):
-        # Set bins for discrete values
-        max_val = int(max(df_before[col].max(), df_after[col].max())) + 1
-        bins = np.arange(0, max_val + 1)
+        # Compute combined min/max for consistent bins and x-axis limits
+        min_val = float(min(df_before[col].min(), df_after[col].min()))
+        max_val = float(max(df_before[col].max(), df_after[col].max()))
+        x_pad = (max_val - min_val) * 0.05 if max_val != min_val else 0.1  # 5% padding or small offset
+        x_limits = (min_val - x_pad, max_val + x_pad)
 
-        # Before
-        sns.histplot(df_before[col], bins=bins, discrete=True, ax=axes[i, 0], color='steelblue')
+        # Set bins for discrete values (same for both plots)
+        if max_val - min_val < 20:  # For small ranges, use integer bins
+            bins = np.arange(int(min_val) - 0.5, int(max_val) + 1.5, 1)
+        else:  # For larger ranges, use reasonable number of bins
+            bins = np.linspace(min_val, max_val, 30)
+
+        # Plot histograms
+        before_hist = sns.histplot(df_before[col], bins=bins, discrete=True, ax=axes[i, 0], color='steelblue')
+        after_hist = sns.histplot(df_after[col], bins=bins, discrete=True, ax=axes[i, 1], color='darkorange')
+
+        # Compute y-axis limits (max count across both histograms)
+        before_counts = before_hist.patches
+        after_counts = after_hist.patches
+        before_max = max([patch.get_height() for patch in before_counts], default=0)
+        after_max = max([patch.get_height() for patch in after_counts], default=0)
+        y_max = float(max(before_max, after_max))
+        y_limits = (0, y_max * 1.05)  # 5% padding above max count
+
+        # Set synchronized axis limits
+        axes[i, 0].set_xlim(x_limits)
+        axes[i, 1].set_xlim(x_limits)
+        axes[i, 0].set_ylim(y_limits)
+        axes[i, 1].set_ylim(y_limits)
+
+        # Customize titles and labels
         axes[i, 0].set_title(f"{col} - Before")
         axes[i, 0].set_xlabel(col)
         axes[i, 0].grid(True)
 
-        # After
-        sns.histplot(df_after[col], bins=30, ax=axes[i, 1], color='darkorange')
         axes[i, 1].set_title(f"{col} - After ({method_name})")
         axes[i, 1].set_xlabel(col)
         axes[i, 1].grid(True)
 
     plt.tight_layout()
     plt.show()
+
 
 
 
