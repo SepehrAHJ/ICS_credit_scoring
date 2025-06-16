@@ -116,21 +116,42 @@ def add_risk_acceleration(df_train, df_valid, df_test):
     """
     Adds a feature measuring the month-over-month change in average sub_grade
     as a proxy for portfolio risk acceleration. Computed only using training data.
+    NaNs from diff() or missing months are imputed.
     """
-    # Generate issue_month_year just for computation
-    train_temp = df_train.copy()
+    # Make copies to avoid SettingWithCopyWarning if original DFs are views
+    # Ensure these are deep copies if the original DFs are modified later outside this function
+    df_train_copy = df_train.copy()
+    df_valid_copy = df_valid.copy()
+    df_test_copy = df_test.copy()
+
+    # Generate issue_month_year just for computation for training data
+    train_temp = df_train_copy.copy()  # Make a copy for temp operations
     train_temp['issue_month_year'] = train_temp['issue_d_date'].dt.to_period("M").astype(str)
 
     # Compute average sub_grade per month (assumes sub_grade already encoded as numeric)
-    risk_trend = train_temp.groupby('issue_month_year')['sub_grade'].mean().diff()
+    # Sort by month to ensure correct diff calculation
+    monthly_avg_sub_grade = train_temp.groupby('issue_month_year')['sub_grade'].mean().sort_index()
+    risk_trend = monthly_avg_sub_grade.diff()
 
-    # Apply to all sets
-    for df in [df_train, df_valid, df_test]:
-        temp_issue = df['issue_d_date'].dt.to_period("M").astype(str)
-        df['risk_acceleration'] = temp_issue.map(risk_trend)
+    # Get the median of the calculated risk_trend to impute NaNs
+    # This median will be calculated ONLY from the non-NaN values of risk_trend from training data.
+    imputation_value = risk_trend.median()
+    # If the trend itself is all NaNs (e.g., only one month in train_temp), default to 0
+    if pd.isna(imputation_value):
+        imputation_value = 0
 
-    return df_train, df_valid, df_test
+        # Apply to all sets and impute NaNs
+    for df in [df_train_copy, df_valid_copy, df_test_copy]:
+        temp_issue_month_year = df['issue_d_date'].dt.to_period("M").astype(str)
+        df['risk_acceleration'] = temp_issue_month_year.map(risk_trend)
 
+        # Impute any NaNs in 'risk_acceleration' in current dataframe
+        # NaNs can arise from diff() (first month) or months not present in training data
+        # --- CHANGE THIS LINE TO AVOID THE FUTUREWARNING ---
+        df['risk_acceleration'] = df['risk_acceleration'].fillna(imputation_value)
+        # Instead of inplace=True, assign the result back to the column.
+
+    return df_train_copy, df_valid_copy, df_test_copy
 
 def calculate_risk_score(df):
     """
