@@ -1,4 +1,4 @@
-
+import os
 SEED = 42
 
 DATA_PATHS = {
@@ -183,3 +183,54 @@ OUTLIER_FEATURE_GROUPS = {
         "debt_pressure", "risk_acceleration"
     ]
 }
+
+
+PARAM_GRID_LOG_REG = {
+    'C': [0.01, 0.1, 1, 10],
+    'penalty': ['l2'],
+    'solver': ['liblinear'],
+    'class_weight': [None, 'balanced'],
+    'max_iter': [100]
+
+}
+
+
+PARAM_GRID_SVC = {
+    'C': [0.01, 0.1, 1, 10],
+    'kernel': ['linear', 'rbf'],
+    'gamma': ['scale', 'auto'],
+    'class_weight': [None, 'balanced'],
+    'probability': [False]
+}
+
+PARAM_GRID_RF = {
+    'n_estimators': [100, 200],
+    'max_depth': [None, 10, 20],
+    'min_samples_split': [2, 5],
+    'min_samples_leaf': [1, 2],
+    'class_weight': [None, 'balanced']
+}
+
+PARAM_GRID_GB = {
+    'n_estimators': [100, 200],
+    'learning_rate': [0.05, 0.1],
+    'max_depth': [3, 5]
+}
+
+PARAM_GRID_LGBM = {
+    'n_estimators': [100, 200],
+    'learning_rate': [0.05, 0.1],
+    'num_leaves': [31, 50],
+    'boosting_type': ['gbdt'],
+    'class_weight': [None, 'balanced']
+}
+
+
+
+MODEL_PATHS = {
+    "logistic_regression": "../outputs/models/logistic_regression",
+    "random_forest": "../outputs/models/random_forest",
+    "xgboost": "../outputs/models/xgboost",
+    "lightgbm": "../outputs/models/lightgbm",
+}
+

@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
 import plotly.express as px
+from itertools import product
+
 
 
 def display_dataframe_shapes(data_paths: dict):
@@ -720,6 +722,19 @@ def plot_discrete_distribution_comparison(df_before, df_after, features, method_
 
     plt.tight_layout()
     plt.show()
+
+
+def generate_param_grid(param_dict):
+    keys = list(param_dict.keys())
+    values = list(param_dict.values())
+    all_combinations = list(product(*values))
+
+    param_grid = []
+    for combination in all_combinations:
+        params = dict(zip(keys, combination))
+        param_grid.append(params)
+
+    return param_grid
 
 
 
