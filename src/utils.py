@@ -738,7 +738,38 @@ def generate_param_grid(param_dict):
 
 
 
+def summarize_model_metrics(trainers_list):
+    """
+    Summarize key metrics from a list of trained model trainers.
 
+    Parameters:
+        trainers_list (list): List of trained model trainer instances (BaseModelTrainer or subclass)
+
+    Returns:
+        pd.DataFrame: Summary table of important metrics for all models
+    """
+    records = []
+    for trainer in trainers_list:
+        metrics = trainer.best_metrics
+        model_name = trainer.model_name
+        records.append({
+            "Model": model_name,
+            "Train F1": metrics.get("train_f1"),
+            "Valid F1": metrics.get("valid_f1"),
+            "Train Precision": metrics.get("train_precision"),
+            "Valid Precision": metrics.get("valid_precision"),
+            "Train Recall": metrics.get("train_recall"),
+            "Valid Recall": metrics.get("valid_recall"),
+            "Train AUC": metrics.get("train_auc"),
+            "Valid AUC": metrics.get("valid_auc"),
+            "Train LogLoss": metrics.get("train_log_loss"),
+            "Valid LogLoss": metrics.get("valid_log_loss"),
+            "Test AUC": metrics.get("test_auc", None),  # In case evaluated on test set
+            "Test F1": metrics.get("test_f1", None),
+        })
+
+    df_summary = pd.DataFrame(records)
+    return df_summary.sort_values(by="Valid AUC", ascending=False)
 
 
 
